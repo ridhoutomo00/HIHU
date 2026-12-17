@@ -1,0 +1,628 @@
+Berikut adalah kode HTML lengkap (index.html) yang sudah berisi tampilan dan fitur interaktif butterfly chart untuk PDRB Kabupaten Bungo Triwulan III 2026 (lengkap dengan pengalih Laju Y-on-Y vs Sumber Y-on-Y, sakelar label batang, ganti tema gelap/terang, serta tooltip rincian saat kursor diarahkan/diklik).
+Kamu tinggal menyalin seluruh kode di bawah ini, menyimpannya ke dalam satu file bernama index.html, lalu mengunggahnya ke repositori GitHub milikmu:
+html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Struktur & Pertumbuhan PDRB Kabupaten Bungo — Triwulan III 2026</title>
+  <style>
+    :root {
+      --bg-page: #181a1e;
+      --bg-card: #22252a;
+      --bg-hover: #2c3037;
+      --bg-pill: #181a1e;
+      --border-color: #343841;
+      --axis-line: #4b5563;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --bar-green: #4ade80;
+      --bar-orange: #f97316;
+      --bar-pink: #f4a4a4;
+      --pill-active-bg: #e5e7eb;
+      --pill-active-text: #111827;
+      --tooltip-bg: #141619;
+      --tooltip-border: #3f4451;
+    }
+
+    body.light-theme {
+      --bg-page: #f3f4f6;
+      --bg-card: #ffffff;
+      --bg-hover: #f9fafb;
+      --bg-pill: #e5e7eb;
+      --border-color: #e5e7eb;
+      --axis-line: #9ca3af;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --bar-green: #16a34a;
+      --bar-orange: #ea580c;
+      --bar-pink: #ef4444;
+      --pill-active-bg: #1f2937;
+      --pill-active-text: #ffffff;
+      --tooltip-bg: #ffffff;
+      --tooltip-border: #d1d5db;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      padding: 20px 14px;
+      display: flex;
+      justify-content: center;
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px 26px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .theme-btn {
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .theme-btn:hover {
+      opacity: 0.85;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot-green {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background-color: var(--bar-green);
+      display: inline-block;
+    }
+
+    .sq-orange {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      background-color: var(--bar-orange);
+      display: inline-block;
+    }
+
+    .dia-pink {
+      width: 10px;
+      height: 10px;
+      background-color: var(--bar-pink);
+      transform: rotate(45deg);
+      display: inline-block;
+    }
+
+    .chart-scroll {
+      overflow-x: auto;
+    }
+
+    .chart-grid {
+      min-width: 720px;
+    }
+
+    .chart-header {
+      display: grid;
+      grid-template-columns: 1fr 240px 1.15fr;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .chart-header .h-left {
+      text-align: right;
+      padding-right: 4px;
+    }
+
+    .chart-header .h-mid {
+      text-align: center;
+    }
+
+    .chart-header .h-right {
+      text-align: left;
+      padding-left: 20%;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 1fr 240px 1.15fr;
+      align-items: center;
+      height: 30px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .chart-row:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .cell-left {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      height: 100%;
+      border-right: 1.5px solid var(--axis-line);
+      padding-left: 8px;
+    }
+
+    .bar-left {
+      height: 17px;
+      background-color: var(--bar-green);
+      border-top-left-radius: 3px;
+      border-bottom-left-radius: 3px;
+      transition: width 0.35s ease;
+    }
+
+    .val-left {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-right: 7px;
+      white-space: nowrap;
+    }
+
+    .cell-mid {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      padding: 0 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cell-right {
+      display: flex;
+      align-items: center;
+      height: 100%;
+    }
+
+    .right-neg-zone {
+      width: 22%;
+      height: 100%;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      border-right: 1.5px solid var(--axis-line);
+    }
+
+    .right-pos-zone {
+      width: 78%;
+      height: 100%;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+    }
+
+    .bar-pos {
+      height: 17px;
+      background-color: var(--bar-orange);
+      border-top-right-radius: 3px;
+      border-bottom-right-radius: 3px;
+      transition: width 0.35s ease;
+    }
+
+    .val-pos {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-left: 7px;
+      white-space: nowrap;
+    }
+
+    .bar-neg {
+      height: 17px;
+      background-color: var(--bar-pink);
+      border-top-left-radius: 3px;
+      border-bottom-left-radius: 3px;
+      transition: width 0.35s ease;
+    }
+
+    .val-neg {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-right: 6px;
+      white-space: nowrap;
+    }
+
+    .hidden-label {
+      display: none;
+    }
+
+    .axis-row {
+      display: grid;
+      grid-template-columns: 1fr 240px 1.15fr;
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .axis-left {
+      display: flex;
+      justify-content: space-between;
+      padding-right: 0;
+    }
+
+    .axis-right {
+      display: flex;
+    }
+
+    .axis-right-neg {
+      width: 22%;
+    }
+
+    .axis-right-pos {
+      width: 78%;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-color);
+      gap: 10px;
+    }
+
+    .sum-label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .sum-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .controls {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .pill-switch {
+      display: inline-flex;
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pill-btn.active {
+      background-color: var(--pill-active-bg);
+      color: var(--pill-active-text);
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #4b5563;
+      border-radius: 999px;
+      transition: 0.25s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.25s;
+    }
+
+    input:checked + .slider {
+      background-color: #3b82f6;
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    .source-footer {
+      margin-top: 14px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* Tooltip */
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background-color: var(--tooltip-bg);
+      border: 1px solid var(--tooltip-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      z-index: 999;
+      min-width: 245px;
+      display: none;
+      font-size: 0.82rem;
+    }
+
+    .tt-title {
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .tt-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      color: var(--text-secondary);
+    }
+
+    .tt-row span:last-child {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+Gunakan kode dengan hati-hati.
+Struktur dan Pertumbuhan PDRB Kabupaten Bungo — Triwulan III 2026
+Menurut 17 Kategori Lapangan Usaha (Atas Dasar Harga Berlaku & Harga Konstan 2010=100)
+
+☀️ Tema Terang
+Struktur PDRB (%)
+Laju Pertumbuhan Y-on-Y Positif (%)
+Kontraksi Negatif (%)
+Struktur PDRB (%)
+Lapangan Usaha
+Laju Y-on-Y (%)
+30%
+20%
+10%
+0%
+
+
+
+
+
+0%
+5%
+10%
+15%
+
+
+
+
+Total PDRB ADHB
+Rp8.310,71 M
+
+
+Laju Y-on-Y
+4,08%
+
+
+Andil Jambi
+8,32%
+
+Indikator Sisi Kanan
+
+Laju Y-on-Y
+Sumber Y-on-Y
+
+Label Angka Batang
+Sumber: Badan Pusat Statistik (BPS) — Angka Sangat Sangat Sementara Triwulan III 2026
+Struktur PDRB
+PDRB ADHB
+Laju Y-on-Y
+Sumber Y-on-Y
+const pdrbData = [
+{ short: "A. Pertanian & Perikanan", full: "A. Pertanian, Kehutanan dan Perikanan", adhb: 2231.59, struct: 26.85, yoy: 1.87, sumber: 0.39 },
+{ short: "G. Perdagangan & Reparasi", full: "G. Perdagangan Besar dan Eceran, Reparasi Mobil dan Sepeda Motor", adhb: 1466.19, struct: 17.64, yoy: 13.19, sumber: 1.73 },
+{ short: "B. Pertambangan & Penggalian", full: "B. Pertambangan dan Penggalian", adhb: 1174.61, struct: 14.13, yoy: 2.36, sumber: 0.48 },
+{ short: "F. Konstruksi", full: "F. Konstruksi", adhb: 823.16, struct: 9.90, yoy: 2.00, sumber: 0.21 },
+{ short: "C. Industri Pengolahan", full: "C. Industri Pengolahan", adhb: 573.34, struct: 6.90, yoy: 5.22, sumber: 0.35 },
+{ short: "J. Informasi & Komunikasi", full: "J. Informasi dan Komunikasi", adhb: 381.40, struct: 4.59, yoy: 4.77, sumber: 0.29 },
+{ short: "P. Jasa Pendidikan", full: "P. Jasa Pendidikan", adhb: 332.79, struct: 4.00, yoy: 1.01, sumber: 0.05 },
+{ short: "K. Jasa Keuangan & Asuransi", full: "K. Jasa Keuangan dan Asuransi", adhb: 311.32, struct: 3.75, yoy: 4.34, sumber: 0.16 },
+{ short: "O. Administrasi Pemerintahan", full: "O. Administrasi Pemerintahan, Pertahanan dan Jaminan Sosial Wajib", adhb: 255.85, struct: 3.08, yoy: -2.82, sumber: -0.08 },
+{ short: "I. Akomodasi & Makan Minum", full: "I. Penyediaan Akomodasi dan Makan Minum", adhb: 219.18, struct: 2.64, yoy: 9.90, sumber: 0.28 },
+{ short: "H. Transportasi & Pergudangan", full: "H. Transportasi dan Pergudangan", adhb: 216.89, struct: 2.61, yoy: 2.43, sumber: 0.07 },
+{ short: "L. Real Estate", full: "L. Real Estate", adhb: 184.17, struct: 2.22, yoy: 0.69, sumber: 0.02 },
+{ short: "Q. Jasa Kesehatan & Sosial", full: "Q. Jasa Kesehatan dan Kegiatan Sosial", adhb: 59.82, struct: 0.72, yoy: 9.69, sumber: 0.09 },
+{ short: "R–U. Jasa Lainnya", full: "R,S,T,U. Jasa Lainnya", adhb: 40.77, struct: 0.49, yoy: 0.42, sumber: 0.00 },
+{ short: "M,N. Jasa Perusahaan", full: "M,N. Jasa Perusahaan", adhb: 21.80, struct: 0.26, yoy: 4.63, sumber: 0.01 },
+{ short: "E. Pengadaan Air & Limbah", full: "E. Pengadaan Air, Pengelolaan Sampah, Limbah dan Daur Ulang", adhb: 13.02, struct: 0.16, yoy: 1.92, sumber: 0.00 },
+{ short: "D. Pengadaan Listrik & Gas", full: "D. Pengadaan Listrik dan Gas", adhb: 4.82, struct: 0.06, yoy: 12.77, sumber: 0.01 }
+];
+let currentMode = "yoy";
+let showLabels = true;
+const chartBody = document.getElementById("chartBody");
+const tooltip = document.getElementById("tooltip");
+function fmtNum(val, plus = false) {
+const formatted = val.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+return (plus && val > 0 ? "+" : "") + formatted + "%";
+}
+function fmtRp(val) {
+return "Rp" + val.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " M";
+}
+function renderChart() {
+const isYoy = currentMode === "yoy";
+const maxPos = isYoy ? 15.0 : 2.0;
+const maxNeg = isYoy ? 4.5 : 0.15;
+document.getElementById("legendRightText").textContent = isYoy
+? "Laju Pertumbuhan Y-on-Y Positif (%)"
+: "Sumber Pertumbuhan Y-on-Y Positif (%)";
+document.getElementById("colRightHeader").textContent = isYoy
+? "Laju Y-on-Y (%)"
+: "Sumber Y-on-Y (%)";
+document.getElementById("axisRightPos").innerHTML = isYoy
+? "0%5%10%15%"
+: "0%0,5%1%1,5%2%";
+chartBody.innerHTML = "";
+pdrbData.forEach((item) => {
+const rightVal = isYoy ? item.yoy : item.sumber;
+const leftWidth = Math.min((item.struct / 30.0) * 100, 100);
+const labelClass = showLabels ? "" : "hidden-label";
+let negHtml = "";
+let posHtml = "";
+if (rightVal >= 0) {
+const posWidth = Math.min((rightVal / maxPos) * 100, 100);
+posHtml = <div class="bar-pos" style="width: ${posWidth}%;"></div> <span class="val-pos ${labelClass}">${fmtNum(rightVal, true)}</span>;
+} else {
+const negWidth = Math.min((Math.abs(rightVal) / maxNeg) * 100, 100);
+negHtml = <span class="val-neg ${labelClass}">${fmtNum(rightVal, false)}</span> <div class="bar-neg" style="width: ${negWidth}%;"></div>;
+}
+const row = document.createElement("div");
+row.className = "chart-row";
+row.innerHTML = <div class="cell-left"> <span class="val-left ${labelClass}">${fmtNum(item.struct, false)}</span> <div class="bar-left" style="width: ${leftWidth}%;"></div> </div> <div class="cell-mid" title="${item.full}">${item.short}</div> <div class="cell-right"> <div class="right-neg-zone">${negHtml}</div> <div class="right-pos-zone">${posHtml}</div> </div>;
+row.addEventListener("mousemove", (e) => {
+document.getElementById("ttName").textContent = item.full;
+document.getElementById("ttStruct").textContent = fmtNum(item.struct, false);
+document.getElementById("ttAdhb").textContent = fmtRp(item.adhb);
+document.getElementById("ttYoy").textContent = fmtNum(item.yoy, true);
+document.getElementById("ttSumber").textContent = fmtNum(item.sumber, true);
+tooltip.style.display = "block";
+const x = Math.min(e.clientX + 14, window.innerWidth - 270);
+const y = Math.min(e.clientY + 14, window.innerHeight - 160);
+tooltip.style.left = x + "px";
+tooltip.style.top = y + "px";
+});
+row.addEventListener("mouseleave", () => {
+tooltip.style.display = "none";
+});
+chartBody.appendChild(row);
+});
+}
+document.querySelectorAll(".pill-btn").forEach((btn) => {
+btn.addEventListener("click", () => {
+document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+btn.classList.add("active");
+currentMode = btn.dataset.mode;
+renderChart();
+});
+});
+document.getElementById("labelToggle").addEventListener("change", (e) => {
+showLabels = e.target.checked;
+renderChart();
+});
+const themeBtn = document.getElementById("themeBtn");
+themeBtn.addEventListener("click", () => {
+document.body.classList.toggle("light-theme");
+const isLight = document.body.classList.contains("light-theme");
+themeBtn.textContent = isLight ? "🌙 Tema Gelap" : "☀️ Tema Terang";
+});
+renderChart();
+
+
